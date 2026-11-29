@@ -158,13 +158,13 @@ private class GameView(context: Context) : View(context) {
             if (abs(distance) < 390f) {
                 e.dir = if (distance < 0f) -1f else 1f
                 e.x += e.dir * e.speed * dt
-                if (e.weapon > 0 && e.cooldown <= 0f && abs(distance) < if (e.kind == 3) 650f else 390f) {
+                if (e.weapon > 0 && e.cooldown <= 0f && abs(distance) < (if (e.kind == 3) 650f else 390f)) {
                     val dir = if (distance < 0f) -1f else 1f
                     val count = if (e.weapon == 2) 3 else if (e.weapon == 3) 5 else 1
                     for (n in 0 until count) enemyShots.add(Shot(e.x, e.y - 25f + n * 5f, dir, 2.8f, true))
                     e.cooldown = when (e.kind) { 1 -> 2.2f; 2 -> 1.6f; else -> 1.05f }
                 }
-                if (abs(distance) < if (e.kind == 3) 78f else 39f && hurtCooldown <= 0f) hurt(e.damage)
+                if (abs(distance) < (if (e.kind == 3) 78f else 39f) && hurtCooldown <= 0f) hurt(e.damage)
             }
         }
 
@@ -172,7 +172,7 @@ private class GameView(context: Context) : View(context) {
         while (shotIterator.hasNext()) {
             val s = shotIterator.next()
             s.x += s.dir * (if (selectedHero == 2) 820f else if (selectedHero == 1) 700f else 590f) * dt; s.life -= dt
-            val hit = enemies.firstOrNull { it.alive && abs(it.x - s.x) < (if (it.kind == 2) 58f else 30f) && abs(it.y - s.y) < 65f }
+            val hit = enemies.firstOrNull { it.alive && abs(it.x - s.x) < (if (it.kind >= 3) 72f else if (it.kind == 2) 58f else 30f) && abs(it.y - s.y) < 65f }
             if (hit != null) {
                 hit.hp -= if (selectedHero == 0) 4 else if (selectedHero == 2) 3 else 2
                 if (hit.hp <= 0) defeat(hit)
@@ -222,7 +222,7 @@ private class GameView(context: Context) : View(context) {
             shots.add(Shot(px + facing * 25f, py + 5f, facing, 1.5f, false))
             say("RIFLE BURST!"); return
         }
-        val target = enemies.firstOrNull { it.alive && (it.x - px) * facing in 0f..if (selectedHero == 1) 155f else 105f && abs(it.y - py) < 100f }
+        val target = enemies.firstOrNull { it.alive && (it.x - px) * facing in 0f..(if (selectedHero == 1) 155f else 105f) && abs(it.y - py) < 100f }
         if (target != null) { target.hp -= if (selectedHero == 0) 5 else 3; if (target.hp <= 0) defeat(target) else say(if (selectedHero == 0) "HEAVY SWORD STRIKE!" else "ARCANE SLASH!") }
         else say("ATTACK!")
     }
@@ -376,14 +376,8 @@ private class GameView(context: Context) : View(context) {
             rect(c, x - 58f, y - 110f, 116f, 8f, Color.rgb(40,25,30))
             rect(c, x - 58f, y - 110f, 116f * e.hp / e.maxHp.toFloat(), 8f, Color.rgb(238,55,62))
             rect(c, x + 38f, y - 48f, 27f, 8f, Color.rgb(75,78,88))
-            rect(c, x - 39f, y - 76f, 78f, 76f, Color.rgb(104, 56, 132))
-            rect(c, x - 31f, y - 89f, 18f, 22f, Color.rgb(72, 39, 103))
-            rect(c, x + 13f, y - 89f, 18f, 22f, Color.rgb(72, 39, 103))
-            rect(c, x - 24f, y - 57f, 13f, 13f, Color.rgb(255, 75, 68))
-            rect(c, x + 11f, y - 57f, 13f, 13f, Color.rgb(255, 75, 68))
-            rect(c, x - 26f, y - 20f, 52f, 10f, Color.rgb(57, 32, 81))
-            rect(c, x - 52f, y - 104f, 104f, 7f, Color.rgb(55, 28, 40))
-            rect(c, x - 52f, y - 104f, 104f * e.hp / e.maxHp.toFloat(), 7f, Color.rgb(244, 66, 70))
+            rect(c, x - 55f, y - 43f, 22f, 12f, Color.rgb(61,65,77))
+            rect(c, x - 67f, y - 40f, 17f, 6f, Color.rgb(183,112,65))
         } else {
             val body = when (e.kind) { 0 -> Color.rgb(56, 199, 117); 1 -> Color.rgb(177, 85, 199); else -> Color.rgb(190, 90, 52) }
             rect(c, x - 19f, y - 27f, 38f, 27f, body)
