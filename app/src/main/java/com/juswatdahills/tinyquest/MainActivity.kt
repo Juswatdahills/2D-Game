@@ -29,6 +29,7 @@ private class GameView(context: Context) : View(context) {
     private var camera = 0f
     private var facing = 1f
     private var hp = 100
+    private var maxHp = 100
     private var mana = 100f
     private var coins = 0
     private var score = 0
@@ -73,7 +74,8 @@ private class GameView(context: Context) : View(context) {
     private fun reset() {
         px = 150f; py = ground - 44f; vy = 0f; camera = 0f
         lastFrame = 0L
-        hp = 100; mana = 100f; coins = 0; score = 0; stage = 0
+        maxHp = when (selectedHero) { 0 -> 140; 1 -> 85; else -> 110 }
+        hp = maxHp; mana = 100f; coins = 0; score = 0; stage = 0
         gameOver = false; won = false; joy = 0f
         enemies.clear(); shots.clear(); enemyShots.clear(); platforms.clear(); pickups.clear()
         val platformData = listOf(
@@ -135,7 +137,8 @@ private class GameView(context: Context) : View(context) {
         mana = (mana + 9f * dt).coerceAtMost(100f)
 
         val oldBottom = py + 44f
-        px = (px + joy * 300f * dt).coerceIn(20f, worldWidth - 35f)
+        val moveSpeed = when (selectedHero) { 0 -> 275f; 1 -> 315f; else -> 350f }
+        px = (px + joy * moveSpeed * dt).coerceIn(20f, worldWidth - 35f)
         if (joy != 0f) facing = if (joy > 0f) 1f else -1f
         vy += 1500f * dt
         py += vy * dt
@@ -155,7 +158,7 @@ private class GameView(context: Context) : View(context) {
         enemies.filter { it.alive }.forEach { e ->
             e.cooldown = (e.cooldown - dt).coerceAtLeast(0f)
             val distance = px - e.x
-            if (abs(distance) < 390f) {
+            if (abs(distance) < (if (e.kind == 3) 650f else 390f)) {
                 e.dir = if (distance < 0f) -1f else 1f
                 e.x += e.dir * e.speed * dt
                 if (e.weapon > 0 && e.cooldown <= 0f && abs(distance) < (if (e.kind == 3) 650f else 390f)) {
@@ -194,7 +197,9 @@ private class GameView(context: Context) : View(context) {
                 else { hp = (hp + 30).coerceAtMost(100); say("HEALTH RESTORED") }
             }
         }
-        stage = (px / 1200f).toInt().coerceIn(0, 5)
+        val nextStage = (px / 1200f).toInt().coerceIn(0, 5)
+        if (nextStage != stage) say(listOf("GREEN WILDS", "MOON CAVES", "ASHEN FORT", "FROST PEAK", "SHADOW CITY", "IRON CITADEL")[nextStage])
+        stage = nextStage
         if (px > 7100f && enemies.none { it.alive }) { won = true; say("THE REALM IS SAVED!") }
         if (px > 6600f && enemies.any { it.alive && it.kind == 3 }) say("FINAL BOSS: THE IRON WARLORD!")
     }
@@ -206,9 +211,9 @@ private class GameView(context: Context) : View(context) {
     }
 
     private fun defeat(e: Enemy) {
-        e.alive = false; score += if (e.kind == 2) 2500 else 250
-        coins += if (e.kind == 2) 10 else 2
-        say(if (e.kind == 2) "GUARDIAN DEFEATED! +10 COINS" else "ENEMY DEFEATED! +2 COINS")
+        e.alive = false; score += when (e.kind) { 3 -> 15000; 2 -> 2500; else -> 250 }
+        coins += when (e.kind) { 3 -> 50; 2 -> 10; else -> 2 }
+        say(if (e.kind == 3) "IRON WARLORD DEFEATED!" else if (e.kind == 2) "ELITE DEFEATED! +10 COINS" else "ENEMY DEFEATED! +2 COINS")
     }
 
     private fun jump() {
@@ -360,8 +365,17 @@ private class GameView(context: Context) : View(context) {
         if (attackFlash > 0f) {
             rect(c, x + facing * 15f, y + 5f, facing * 35f, 5f, Color.rgb(245, 245, 255))
             rect(c, x + facing * 35f, y - 3f, facing * 5f, 20f, Color.rgb(111, 211, 255))
+        } else if (selectedHero == 1) {
+            rect(c, x + facing * 12f, y + 9f, 5f, 28f, Color.rgb(115,77,171))
+            rect(c, x + facing * 10f, y + 5f, 10f, 7f, Color.rgb(221,202,255))
+            rect(c, x + facing * 17f, y + 16f, 16f, 4f, Color.rgb(109,211,255))
+        } else if (selectedHero == 2) {
+            rect(c, x + facing * 13f, y + 15f, facing * 28f, 5f, Color.rgb(62,69,75))
+            rect(c, x + facing * 36f, y + 12f, facing * 7f, 11f, Color.rgb(183,190,196))
+            rect(c, x + facing * 17f, y + 20f, 6f, 12f, Color.rgb(70,55,43))
         } else {
-            rect(c, x + facing * 15f, y + 17f, facing * 18f, 4f, Color.rgb(222, 226, 237))
+            rect(c, x + facing * 15f, y + 17f, facing * 22f, 4f, Color.rgb(222,226,237))
+            rect(c, x + facing * 31f, y + 11f, facing * 5f, 16f, Color.rgb(126,85,53))
         }
     }
 
@@ -444,9 +458,10 @@ private class GameView(context: Context) : View(context) {
         rect(c, 12f, 12f, 244f, 82f, Color.argb(215, 19, 25, 39))
         rect(c, 16f, 16f, 236f, 74f, Color.argb(170, 54, 69, 94))
         text(c, "TINY QUEST", 27f, 38f, 18f, Color.rgb(255, 224, 127))
+        text(c, listOf("WARRIOR", "WIZARD", "MILITARY")[selectedHero], 188f, 36f, 9f, Color.rgb(180,205,235))
         text(c, "HP", 27f, 57f, 10f)
         rect(c, 51f, 49f, 125f, 9f, Color.rgb(67, 38, 50))
-        rect(c, 51f, 49f, 125f * hp / 100f, 9f, Color.rgb(235, 75, 80))
+        rect(c, 51f, 49f, 125f * hp / maxHp.toFloat(), 9f, Color.rgb(235, 75, 80))
         text(c, "MP", 27f, 77f, 10f)
         rect(c, 51f, 68f, 125f, 8f, Color.rgb(39, 48, 72))
         rect(c, 51f, 68f, 125f * mana / 100f, 8f, Color.rgb(66, 185, 245))
@@ -488,8 +503,8 @@ private class GameView(context: Context) : View(context) {
         if (event.actionMasked == MotionEvent.ACTION_DOWN && inMenu) {
             val x = event.x; val y = event.y
             val cardW = width / 3f
-            selectedHero = when { x < cardW -> 0; x < cardW * 2f -> 1; else -> 2 }
             if (y > height * .70f) { reset(); inMenu = false; say("THE QUEST BEGINS!") }
+            else selectedHero = when { x < cardW -> 0; x < cardW * 2f -> 1; else -> 2 }
             invalidate(); return true
         }
         if ((gameOver || won) && event.actionMasked == MotionEvent.ACTION_DOWN) { reset(); inMenu = true; invalidate(); return true }
